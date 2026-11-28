@@ -503,7 +503,9 @@ features found in "B". Therefore, *each feature in A is reported once*.
     chr1    10    20    2
     chr1    30    40    0
 
-The `-c` option can also work with multiple -B files. In this case, the reported count will reflect the total number of intersections observed across _all_ `-B` files. It will not report a separate count for each database file. This can be achieved with the `-C` option.
+The ``-c`` option can also work with multiple ``-b`` files. The reported
+count is the total number of intersections across all database files.
+Use ``-C`` for a separate count for each database file.
 
 
 .. code-block:: bash
@@ -520,14 +522,15 @@ The `-c` option can also work with multiple -B files. In this case, the reported
     chr1    16  21
     chr1    19  26
 
-    $ bedtools intersect -a A.bed -b B.bed -c
+    $ bedtools intersect -a A.bed -b B.bed C.bed -c
     chr1    10    20    4
     chr1    30    40    0
 
 ==========================================================================
 ``-C`` Reporting the number of overlapping features for each database file
 ==========================================================================
-Unlike the the `-c` option, in the case of multiple `-B` files, the `-C` option will  report a separate count for each database file. 
+With multiple ``-b`` files, ``-C`` reports a separate count for each database
+file, identified by its one-based file number.
 
 .. code-block:: bash
 
@@ -543,27 +546,28 @@ Unlike the the `-c` option, in the case of multiple `-B` files, the `-C` option 
     chr1    16  21
     chr1    19  26
 
-    $ bedtools intersect -a A.bed -b B.bed -C
+    $ bedtools intersect -a A.bed -b B.bed C.bed -C
     chr1    10    20    1 2
     chr1    10    20    2 2
     chr1    30    40    1 0
-    chr1    30    40    1 0
+    chr1    30    40    2 0
 
-If you would like to see more useful information than the file _number_ from which the counts came, one can use the `-filenames` or `-names` options.
+Use ``-filenames`` to report the filenames or ``-names`` to assign an alias
+to each database in the order it appears after ``-b``.
 
 .. code-block:: bash
 
-    $ bedtools intersect -a A.bed -b B.bed -C -filenames
-    chr1    10    20    A.bed 2
+    $ bedtools intersect -a A.bed -b B.bed C.bed -C -filenames
     chr1    10    20    B.bed 2
-    chr1    30    40    A.bed 0
+    chr1    10    20    C.bed 2
     chr1    30    40    B.bed 0
+    chr1    30    40    C.bed 0
 
-    $ bedtools intersect -a A.bed -b B.bed -C -names a b
-    chr1    10    20    a 2
+    $ bedtools intersect -a A.bed -b B.bed C.bed -C -names b c
     chr1    10    20    b 2
-    chr1    30    40    a 0
+    chr1    10    20    c 2
     chr1    30    40    b 0
+    chr1    30    40    c 0
 
 
 =======================================================================
