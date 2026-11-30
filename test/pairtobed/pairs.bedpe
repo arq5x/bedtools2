@@ -1,0 +1,5 @@
+chr1	10	20	chr1	15	25	overlapping	255	+	-
+chr1	10	20	chr1	20	30	touching	255	+	-
+chr1	10	30	chr1	15	25	nested	255	+	-
+chr1	10	20	chr1	30	40	separated	255	+	-
+chr1	30	40	chr1	10	20	reversed	255	-	+

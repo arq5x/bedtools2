@@ -217,7 +217,8 @@ void pairtobed_help(void) {
     cerr                                << "\t\tnotboth\tReport overlaps if neither end or one and only one " << endl;
     cerr                                    << "\t\t\tend of A overlap B.  That is, xor + neither." << endl << endl;
 
-    cerr                                << "\t\tispan\tReport overlaps between [end1, start2] of A and B." << endl;
+    cerr                                << "\t\tispan\tReport overlaps between the gap separating A's mates and B." << endl;
+    cerr                                << "\t\t\t- Touching or overlapping mates have no inner span." << endl;
     cerr                                    << "\t\t\t- Note: If chrom1 <> chrom2, entry is ignored." << endl << endl;
 
     cerr                                << "\t\tospan\tReport overlaps between [start1, end2] of A and B." << endl;
