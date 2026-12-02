@@ -651,4 +651,13 @@ $BT merge -i chained.bed.gz > obs
 check exp obs
 rm obs exp
 
+###########################################################
+# Zero-length inputs contribute their original coordinates to merged output.
+###########################################################
+echo -e "    merge.t51...\c"
+printf 'chr1\t10\t20\nchr2\t210\t210\n' > exp
+printf 'chr1\t10\t20\nchr1\t20\t20\nchr2\t210\t210\nchr2\t210\t210\n' | $BT merge -i stdin > obs
+check exp obs
+rm obs exp
+
 [[ $FAILURES -eq 0 ]] || exit 1;
