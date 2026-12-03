@@ -69,6 +69,7 @@ private:
     BedFilePE *_bedpe;
     BedFile *_exclude;
     BedFile *_include;
+    BedFile _shuffled;
 
     GenomeFile *_genome;
 
@@ -87,6 +88,7 @@ private:
     void ShuffleWithInclusions();
     void ShuffleWithInclusionsAndExclusions();
 
+    bool overlapsExclusions(const BED &bedEntry);
     void ChooseLocus(BED &);
     void ChooseLocusFromInclusionFile(BED &);
     

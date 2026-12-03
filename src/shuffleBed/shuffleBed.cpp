@@ -12,6 +12,7 @@
 #include "lineFileUtilities.h"
 #include "shuffleBed.h"
 #include "Random.h"
+#include <limits>
 
 
 BedShuffle::BedShuffle(string &bedFile, string &genomeFile, 
@@ -67,7 +68,7 @@ BedShuffle::BedShuffle(string &bedFile, string &genomeFile,
         _exclude->loadBedFileIntoMap();
     }
     else if (_noOverlapping) {
-        // create an empty map that we add to as we iterate.
+        // Use the exclusion path to check previously placed intervals.
         _exclude = new BedFile();
         // force down correct code-path.
         _haveExclude = true;
@@ -108,9 +109,6 @@ void BedShuffle::Shuffle() {
         while (_bed->GetNextBed(bedEntry)) {
             if (_bed->_status == BED_VALID) {
                 ChooseLocus(bedEntry);
-                if(_noOverlapping){
-                    _exclude->addBEDIntoMap(bedEntry);
-                }
                 if (_tries <= _maxTries)
                 {
                     _bed->reportBedNewLine(bedEntry);                    
@@ -141,6 +139,20 @@ void BedShuffle::Shuffle() {
 
 
 
+bool BedShuffle::overlapsExclusions(const BED &bedEntry) {
+    if (_exclude->anyHits(bedEntry.chrom, bedEntry.start, bedEntry.end,
+                          bedEntry.strand, false, false, _overlapFraction, false))
+        return true;
+
+    // -f applies only to the exclusion file. Reject any positive overlap
+    // with previously placed intervals when -noOverlapping is enabled.
+    return _noOverlapping &&
+           _shuffled.anyHits(bedEntry.chrom, bedEntry.start, bedEntry.end,
+                             bedEntry.strand, false, false,
+                             std::numeric_limits<float>::min(), false);
+}
+
+
 void BedShuffle::ShuffleWithExclusions() {
 
     if (_isBedpe == false) {
@@ -157,12 +169,7 @@ void BedShuffle::ShuffleWithExclusions() {
                 {
                     // choose a new locus
                     ChooseLocus(bedEntry);
-                    haveOverlap = _exclude->anyHits(bedEntry.chrom, 
-                                                    bedEntry.start, 
-                                                    bedEntry.end,
-                                                    bedEntry.strand, 
-                                                    false, false, 
-                                                    _overlapFraction, false);
+                    haveOverlap = overlapsExclusions(bedEntry);
                     _tries++;
                 } while ((haveOverlap == true) && (_tries <= _maxTries));
 
@@ -176,7 +183,7 @@ void BedShuffle::ShuffleWithExclusions() {
                 else {
                     if(_noOverlapping){
                         // future entries cannot overlap this one
-                        _exclude->addBEDIntoMap(bedEntry);
+                        _shuffled.addBEDIntoMap(bedEntry);
                     }
                     _bed->reportBedNewLine(bedEntry);
                 }
@@ -288,12 +295,7 @@ void BedShuffle::ShuffleWithInclusionsAndExclusions() {
             {
                 // choose a new locus
                 ChooseLocusFromInclusionFile(bedEntry);
-                haveOverlap = _exclude->anyHits(bedEntry.chrom, 
-                                                bedEntry.start, 
-                                                bedEntry.end,
-                                                bedEntry.strand, 
-                                                false, false, 
-                                                _overlapFraction, false);
+                haveOverlap = overlapsExclusions(bedEntry);
                 _tries++;
             } while ((haveOverlap == true) && (_tries <= _maxTries));
             
@@ -307,7 +309,7 @@ void BedShuffle::ShuffleWithInclusionsAndExclusions() {
             else {
                 _bed->reportBedNewLine(bedEntry);
                 if (_noOverlapping){
-                    _exclude->addBEDIntoMap(bedEntry);
+                    _shuffled.addBEDIntoMap(bedEntry);
                 }
             }
         }

@@ -138,4 +138,17 @@ echo "Error, line 1: tried 1000 potential loci for entry, but could not avoid ex
 $BT shuffle -i <(echo -e "chr1\t0\t110") -g <(echo -e "chr1\t100") &> obs
 check obs exp
 rm obs exp
+###########################################################
+# -f permits partial overlap with exclusions, not shuffled entries.
+###########################################################
+echo -e "    shuffle.t7...\c"
+$BT shuffle -seed 1 -noOverlapping -f 0.5 \
+    -i <(printf 'chr1\t0\t30\n%.0s' {1..5}) \
+    -g <(printf 'chr1\t300\n') \
+    -excl <(printf 'chr1\t30\t60\n') \
+    -incl <(printf 'chr1\t0\t270\n') | sort -k2,2n > obs
+printf 'chr1\t47\t77\nchr1\t113\t143\nchr1\t159\t189\nchr1\t200\t230\nchr1\t265\t295\n' > exp
+check obs exp
+rm obs exp
+
 [[ $FAILURES -eq 0 ]] || exit 1;
