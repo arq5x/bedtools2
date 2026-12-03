@@ -1178,6 +1178,14 @@ $BT intersect -v -a a.gff -b b > obs
 check exp obs
 rm exp obs a.gff b
 
+echo -e "    intersect.t85 (GFF3 with only a FASTA trailer)...\c"
+printf '##gff-version 3\n##FASTA\n>chr1\nACGT\n' > empty.gff
+printf 'chr1\t0\t4\n' > a
+: > exp
+$BT intersect -u -a a -b empty.gff > obs
+check exp obs
+rm exp obs a empty.gff
+
 STARTWD=$(pwd);
 for ADDITIONAL_TEST in \
     new_test-intersect.sh \

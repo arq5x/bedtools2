@@ -178,6 +178,9 @@ bool FileRecordTypeChecker::handleTextFormat(const char *buffer, size_t len)
 		//At this point, _isText and _isDelimited are set. _numFields and _delimChar are
 		//set.
 		_fileType = SINGLE_LINE_DELIM_TEXT_FILE_TYPE;
+		if (_isGFF && _firstValidDataLineIdx == -1) {
+			return true; // GFF headers followed by FASTA, with no features.
+		}
 		if (_isGroupBy) {
 			_recordType = NO_POS_PLUS_RECORD_TYPE;
 			return true;
@@ -327,6 +330,7 @@ bool FileRecordTypeChecker::isTextDelimtedFormat(const char *buffer, size_t len)
 	int validLinesFound=0;
 	int headerCount = 0;
 	int emptyLines = 0;
+	bool hasGffVersion = false;
 	for (int i=0; i < numLines; i++ ) {
 
 
@@ -352,9 +356,22 @@ bool FileRecordTypeChecker::isTextDelimtedFormat(const char *buffer, size_t len)
 		}
 		// The FASTA trailer is outside the tabular records. Keep the
 		// preceding lines available for format detection.
-		if (!_isGroupBy && validLinesFound > 0 &&
-		    (line == "##FASTA" || line == "##FASTA\r")) {
-			break;
+		if (line.compare(0, 14, "##gff-version ") == 0) {
+			hasGffVersion = true;
+		}
+		if (!_isGroupBy && (line == "##FASTA" || line == "##FASTA\r")) {
+			if (validLinesFound > 0) {
+				break;
+			}
+			if (hasGffVersion && tabCounts.empty()) {
+				_isGFF = true;
+				_isDelimited = true;
+				_insufficientData = false;
+				_recordType = GFF_RECORD_TYPE;
+				_numFields = 9;
+				_delimChar = '\t';
+				return true;
+			}
 		}
 		if (isHeaderLine(line)) {
 			//clear any previously found supposedly valid data lines, because valid lines can only come after header lines.
