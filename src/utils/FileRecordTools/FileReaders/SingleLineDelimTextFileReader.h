@@ -21,10 +21,11 @@ public:
 	//See end of class declaration for details.
 	friend class VcfRecord;
 
-	SingleLineDelimTextFileReader(int numFields, char delimChar = '\t');
+	SingleLineDelimTextFileReader(int numFields, char delimChar = '\t', bool isGff = false);
 	~SingleLineDelimTextFileReader();
 
 	virtual bool readEntry();
+	virtual bool eof() const { return _atGffFasta || FileReader::eof(); }
 	virtual int getNumFields() const { return _numFields; }
 	virtual void getField(int numField, string &val) const;
 	virtual void getField(int numField, CHRPOS &val) const; //this signaiture isn't const because it operates on an internal string for speed.
@@ -46,6 +47,8 @@ protected:
 	string _tempChrPosStr;
 	int _lineNum;
 	bool _inheader;
+	bool _isGff;
+	bool _atGffFasta;
 	bool detectAndHandleHeader();
 	bool findDelimiters();
 

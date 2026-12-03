@@ -6,13 +6,15 @@
 
 bool abs_cmp(int i, int j) { return abs(i)<abs(j); }
 
-SingleLineDelimTextFileReader::SingleLineDelimTextFileReader(int numFields, char delimChar)
+SingleLineDelimTextFileReader::SingleLineDelimTextFileReader(int numFields, char delimChar, bool isGff)
 : _numFields(numFields),
   _delimChar(delimChar),
   _fullHeaderFound(false),
   _currDataPos(0),
   _lineNum(0),
-  _inheader(false)
+  _inheader(false),
+  _isGff(isGff),
+  _atGffFasta(false)
 {
 	_delimPositions = new int[numFields +1];
 }
@@ -29,7 +31,7 @@ bool SingleLineDelimTextFileReader::readEntry()
 		return false;
 	}
 
-	if (_bufStreamMgr->eof()) {
+	if (eof()) {
 		return false;
 	}
 	if (!_bufStreamMgr->getLine(_sLine)) {
@@ -43,6 +45,9 @@ bool SingleLineDelimTextFileReader::readEntry()
 	//scan the whole header in one call.
 	bool wasHeader = false;
 	while (detectAndHandleHeader()) { //header line
+		if (_atGffFasta) {
+			return false;
+		}
 		_lineNum++;
 		if (!_bufStreamMgr->getLine(_sLine)) {
 			return false;
@@ -102,6 +107,10 @@ void SingleLineDelimTextFileReader::appendField(int fieldNum, string &str) const
 
 bool SingleLineDelimTextFileReader::detectAndHandleHeader()
 {
+	if (_isGff && _sLine == "##FASTA") {
+		_atGffFasta = true;
+		return true;
+	}
 	//not sure why the linker is giving me a hard time about
 	//passing a non-const string to isHeaderLine, but
 	//this const ref is a workaround.

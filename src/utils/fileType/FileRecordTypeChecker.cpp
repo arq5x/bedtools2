@@ -350,6 +350,12 @@ bool FileRecordTypeChecker::isTextDelimtedFormat(const char *buffer, size_t len)
 			_inheader = false; //inheaders can only apply to first line
 			continue;
 		}
+		// The FASTA trailer is outside the tabular records. Keep the
+		// preceding lines available for format detection.
+		if (!_isGroupBy && validLinesFound > 0 &&
+		    (line == "##FASTA" || line == "##FASTA\r")) {
+			break;
+		}
 		if (isHeaderLine(line)) {
 			//clear any previously found supposedly valid data lines, because valid lines can only come after header lines.
 			if (_firstValidDataLineIdx > -1 && _firstValidDataLineIdx < i) {
