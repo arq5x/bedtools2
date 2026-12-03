@@ -117,6 +117,14 @@ For example:
     chr1	30	32	1	2	0	1	0
     chr1	32	34	1	3	0	0	1
 
+The ``-header`` option adds a column-name row for tabular output. To use the
+result with a tool that expects BED comment lines, prefix that first row
+with ``#``, or omit ``-header`` if you do not need column names.
+
+.. code-block:: bash
+
+    bedtools multiinter -header -i a.bed b.bed | sed '1s/^/#/' > overlaps.bed
+
 ==========================================================================
 ``-names`` Add custom labels for each file in the header
 ==========================================================================
