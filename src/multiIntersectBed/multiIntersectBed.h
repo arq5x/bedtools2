@@ -61,7 +61,7 @@ public:
     void Cluster();
 
     // Print the header line: chrom/start/end + name of each bedgraph file.
-    void PrintHeader();
+    void PrintHeader(bool bedHeader);
 
 
 private:

@@ -39,6 +39,7 @@ Usage and option summary
  Option                           Description
 ===========================      ===============================================================================================================================================================================================================
 **-header**                      Print a header line (chrom/start/end + names of each file).
+**-bed-header**                  Print a header line beginning with # for BED-compatible output.
 **-names**                       A list of names (one/file) to describe each file in -i.
 			                     These names will be printed in the header line.
 **-g**                           Use genome file to calculate empty regions.
@@ -117,13 +118,13 @@ For example:
     chr1	30	32	1	2	0	1	0
     chr1	32	34	1	3	0	0	1
 
-The ``-header`` option adds a column-name row for tabular output. To use the
-result with a tool that expects BED comment lines, prefix that first row
-with ``#``, or omit ``-header`` if you do not need column names.
+Use ``-bed-header`` to write a ``#chrom`` header for tools that expect a
+BED comment, such as ``bedtools genomecov`` or ``tabix``. The plain
+``-header`` option writes the column names for use as a table header.
 
 .. code-block:: bash
 
-    bedtools multiinter -header -i a.bed b.bed | sed '1s/^/#/' > overlaps.bed
+    bedtools multiinter -bed-header -i a.bed b.bed > overlaps.bed
 
 ==========================================================================
 ``-names`` Add custom labels for each file in the header
