@@ -81,7 +81,9 @@ void MultiIntersectBed::AddInterval(int index) {
 }
 
 
-void MultiIntersectBed::PrintHeader() {
+void MultiIntersectBed::PrintHeader(bool bedHeader) {
+    if (bedHeader)
+        output << '#';
     output << "chrom\tstart\tend\tnum\tlist";
     if (titles.size() > 0) {
         for (size_t i = 0; i < titles.size(); ++i)

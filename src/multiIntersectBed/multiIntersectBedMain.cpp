@@ -47,6 +47,7 @@ int multiintersect_main(int argc, char* argv[])
     bool haveGenome        = false;
     bool haveFiller        = true;
     bool printHeader       = false;
+    bool printBedHeader    = false;
     bool printEmptyRegions = false;
     bool cluster           = false;
     bool showHelp          = false;
@@ -124,6 +125,9 @@ int multiintersect_main(int argc, char* argv[])
         else if(PARAMETER_CHECK("-header", 7, parameterLength)) {
             printHeader = true;
         }
+        else if(PARAMETER_CHECK("-bed-header", 11, parameterLength)) {
+            printBedHeader = true;
+        }
         else if(PARAMETER_CHECK("-empty", 6, parameterLength)) {
             printEmptyRegions = true;
         }
@@ -156,8 +160,8 @@ int multiintersect_main(int argc, char* argv[])
     }
 
     MultiIntersectBed mbi(cout, inputFiles, inputTitles, printEmptyRegions, genomeFile, noCoverageValue);
-    if (printHeader)
-        mbi.PrintHeader();
+    if (printHeader || printBedHeader)
+        mbi.PrintHeader(printBedHeader);
     if (!cluster)
         mbi.MultiIntersect();
     else
@@ -181,6 +185,7 @@ void multiintersect_help(void) {
     cerr << "\t-cluster\t"      << "Invoke Ryan Layers's clustering algorithm." << endl << endl;
 
     cerr << "\t-header\t\t"     << "Print a header line." << endl;
+    cerr << "\t-bed-header\t"   << "Print a BED-compatible header beginning with #." << endl;
     cerr                        << "\t\t\t(chrom/start/end + names of each file)." << endl << endl;
 
     cerr << "\t-names\t\t"      << "A list of names (one/file) to describe each file in -i." << endl;
