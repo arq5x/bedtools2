@@ -61,7 +61,7 @@ the "genome" file and reports the following columns for each chromosome.
     #.	**chrom** (chromosome name)
     #.	**chrom_length** (the length of the chromosome in bp)
     #.	**num_ivls** (the total number of intervals observed for the chromosome)
-    #.	**total_ivl_bp** (the total number of bp observed in the intervals for the chromosome)
+    #.	**total_ivl_bp** (the sum of the individual interval lengths for the chromosome)
     #.	**chrom_frac_genome** (the fraction of the genome represented by the chromosome)
     #.	**frac_all_ivls** (the fraction of all intervals observed the chromosome)
     #.	**frac_all_bp** (the fraction of all bp observed the chromosome)
@@ -71,6 +71,13 @@ the "genome" file and reports the following columns for each chromosome.
 
 In addition, ``bedtools summary`` reports a final line with the chromosome name "all", which
 depicts the metrics above but tabulated across all chromosomes in the input file.
+
+Overlapping intervals contribute their full lengths to **total_ivl_bp**.
+For example, intervals ``[0, 10)`` and ``[5, 15)`` contribute 20 bp to the
+summary, although their union covers only 15 distinct positions. To summarize
+unique covered bases instead, sort the input by chromosome and start position
+and pass it through :ref:`merge` before running ``summary``. The merged intervals
+also change the interval count and length statistics.
 
 As an example, let's recreate the figure above by running ``bedtools summary`` on the 
 simple repeats track from UCSC.  We'll begin by downloading the data in track the
