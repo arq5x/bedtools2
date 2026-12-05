@@ -66,6 +66,8 @@ void MaskFastaFromBed::MaskFasta() {
     bool widthSet  = false;
     CHRPOS start, end, length;
     string replacement;
+    const bool hasIntervals = !_bed->bedMapNoBin.empty();
+    bool matchedSequence = false;
 
     while (getline(fa,fastaInLine)) {
 
@@ -80,6 +82,7 @@ void MaskFastaFromBed::MaskFasta() {
             if (currDNA.size() > 0) {
 
                 vector<BED> bedList = _bed->bedMapNoBin[currChrom];
+                matchedSequence = matchedSequence || !bedList.empty();
 
                 /*
                     loop through each BED entry for this chrom and
@@ -121,6 +124,7 @@ void MaskFastaFromBed::MaskFasta() {
     if (currDNA.size() > 0) {
 
         vector<BED> bedList = _bed->bedMapNoBin[currChrom];
+        matchedSequence = matchedSequence || !bedList.empty();
 
         for (unsigned int i = 0; i < bedList.size(); i++) {
             start = bedList[i].start;
@@ -138,6 +142,11 @@ void MaskFastaFromBed::MaskFasta() {
             }
         }
         PrettyPrintChrom(faOut, _useFullHeader ? currChromFull : currChrom, currDNA, fastaWidth);
+    }
+
+    if (hasIntervals && !matchedSequence) {
+        cerr << "Warning: no BED chromosome names matched FASTA entries; "
+             << "the sequences were not masked." << endl;
     }
 
     // closed for business.
