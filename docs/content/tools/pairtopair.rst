@@ -25,7 +25,7 @@ Option                           Description
 **-a**				             BEDPE file A. Each feature in A is compared to B in search of overlaps. Use "stdin" if passing A with a UNIX pipe.
 **-b**					         BEDPE file B. Use "stdin" if passing B with a UNIX pipe.
 **-f** 				             Minimum overlap required as a fraction of A. Default is 1E-9 (i.e. 1bp).
-**-is** 				         Force "strandedness". That is, only report hits in B that overlap A on the same strand. By default, overlaps are reported without respect to strand.
+**-is** 				         Ignore strand when searching for overlaps. When strand information is present, overlapping ends must be on the same strand by default.
 **-type**					     Approach to reporting overlaps between BEDPE and BED.
                                  | **either** Report overlaps if either ends of A overlap B.	
 								     
