@@ -17,7 +17,7 @@ is the motivation behind the** ``bedtools summary`` **command.**
 Given an input interval file in standard formats, as well as a genome file defining
 the chromosome names and lengths relevant to your data, ``bedtools summary`` will compute 
 several summary statistics detailing, for each chromosome, the number of intervals, 
-the total number of base pairs, and the fraction of intervals and base pairs observed 
+the sum of the interval lengths, and the fractions of summed lengths and intervals observed
 in your input file. From these summary measures, one can get a quick sense of questions like:
 
     - Are all chromosomes represented in my data or annotation file?
@@ -61,16 +61,24 @@ the "genome" file and reports the following columns for each chromosome.
     #.	**chrom** (chromosome name)
     #.	**chrom_length** (the length of the chromosome in bp)
     #.	**num_ivls** (the total number of intervals observed for the chromosome)
-    #.	**total_ivl_bp** (the total number of bp observed in the intervals for the chromosome)
+    #.	**total_ivl_bp** (the sum of the individual interval lengths for the chromosome)
     #.	**chrom_frac_genome** (the fraction of the genome represented by the chromosome)
     #.	**frac_all_ivls** (the fraction of all intervals observed the chromosome)
-    #.	**frac_all_bp** (the fraction of all bp observed the chromosome)
+    #.	**frac_all_bp** (the chromosome's share of the summed interval lengths)
     #.	**min** (the smallest interval observed on that chromosome)
     #.	**max** (the largest interval observed on that chromosome)
     #.	**mean** (the mean interval length observed on that chromosome)
 
 In addition, ``bedtools summary`` reports a final line with the chromosome name "all", which
 depicts the metrics above but tabulated across all chromosomes in the input file.
+
+Overlapping intervals contribute their full lengths to **total_ivl_bp**.
+For example, intervals ``[0, 10)`` and ``[5, 15)`` contribute 20 bp to the
+summary, although their union covers only 15 distinct positions. To summarize
+unique covered bases instead, sort the input by chromosome and start position with
+:ref:`sort`, then pass it through :ref:`merge` before running ``summary``. The merged intervals
+also change the interval count and length statistics. By default, merging
+combines book-ended intervals as well as overlapping ones.
 
 As an example, let's recreate the figure above by running ``bedtools summary`` on the 
 simple repeats track from UCSC.  We'll begin by downloading the data in track the
