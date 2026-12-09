@@ -247,32 +247,43 @@ bool BedIntersectPE::FindOneOrMoreOverlaps(const BEDPE &a, const string &type) {
 }
 
 
-void BedIntersectPE::FindSpanningOverlaps(const BEDPE &a, vector<BED> &hits, const string &type) {
-
-    // count of hits on _between_ end of BEDPE
-    // that exceed the requested overlap fraction
-    int numOverlaps = 0;
-    CHRPOS spanStart = 0;
-    CHRPOS spanEnd = 0;
-    CHRPOS spanLength = 0;
-
+static bool GetSpan(const BEDPE &a, const string &type, CHRPOS &spanStart, CHRPOS &spanEnd) {
     if ((type == "ispan") || (type == "notispan")) {
-        spanStart = a.end1;
-        spanEnd = a.start2;
-        if (a.end1 > a.start2) {
+        if (a.start1 <= a.start2) {
+            spanStart = a.end1;
+            spanEnd = a.start2;
+        }
+        else {
             spanStart = a.end2;
             spanEnd = a.start1;
         }
+        return spanStart < spanEnd;
     }
-    else if ((type == "ospan") || (type == "notospan")) {
+
+    if (a.start1 <= a.start2) {
         spanStart = a.start1;
         spanEnd = a.end2;
-        if (a.start1 > a.start2) {
-            spanStart = a.start2;
-            spanEnd = a.end1;
-        }
     }
-    spanLength = spanEnd - spanStart;
+    else {
+        spanStart = a.start2;
+        spanEnd = a.end1;
+    }
+    return true;
+}
+
+
+void BedIntersectPE::FindSpanningOverlaps(const BEDPE &a, vector<BED> &hits, const string &type) {
+
+    // Count the hits on the span that exceed the requested overlap fraction.
+    int numOverlaps = 0;
+    CHRPOS spanStart, spanEnd;
+    if (!GetSpan(a, type, spanStart, spanEnd)) {
+        if (type == "notispan") {
+            _bedA->reportBedPENewLine(a);
+        }
+        return;
+    }
+    CHRPOS spanLength = spanEnd - spanStart;
 
     // get the hits for the span
     _bedB->allHits(a.chrom1, spanStart, spanEnd, a.strand1, 
@@ -285,8 +296,6 @@ void BedIntersectPE::FindSpanningOverlaps(const BEDPE &a, vector<BED> &hits, con
         CHRPOS s = max(spanStart, h->start);
         CHRPOS e = min(spanEnd, h->end);
         CHRPOS overlapBases = (e - s);                     // the number of overlapping bases b/w a and b
-        CHRPOS spanLength = (spanEnd - spanStart);     // the length of a in b.p.
-
         // is there enough overlap relative to the user's request? (default ~ 1bp)
         if ( ( (float) overlapBases / (float) spanLength ) >= _overlapFraction ) {
             numOverlaps++;
@@ -305,33 +314,12 @@ void BedIntersectPE::FindSpanningOverlaps(const BEDPE &a, vector<BED> &hits, con
 
 bool BedIntersectPE::FindOneOrMoreSpanningOverlaps(const BEDPE &a, const string &type) {
 
-    CHRPOS spanStart = 0;
-    CHRPOS spanEnd = 0;
-    CHRPOS spanLength = 0;
-    bool overlapFound;
-
-    if ((type == "ispan") || (type == "notispan")) {
-        spanStart = a.end1;
-        spanEnd = a.start2;
-        if (a.end1 > a.start2) {
-            spanStart = a.end2;
-            spanEnd = a.start1;
-        }
+    CHRPOS spanStart, spanEnd;
+    if (!GetSpan(a, type, spanStart, spanEnd)) {
+        return false;
     }
-    else if ((type == "ospan") || (type == "notospan")) {
-        spanStart = a.start1;
-        spanEnd = a.end2;
-        if (a.start1 > a.start2) {
-            spanStart = a.start2;
-            spanEnd = a.end1;
-        }
-    }
-    spanLength = spanEnd - spanStart;
-
-    overlapFound = _bedB->anyHits(a.chrom1, spanStart, spanEnd, a.strand1,
-                                  _sameStrand, _diffStrand, _overlapFraction, false);
-
-    return overlapFound;
+    return _bedB->anyHits(a.chrom1, spanStart, spanEnd, a.strand1,
+                          _sameStrand, _diffStrand, _overlapFraction, false);
 }
 
 
