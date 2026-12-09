@@ -11,7 +11,8 @@
 FileRecordMergeMgr::FileRecordMergeMgr(const string & filename)
 : FileRecordMgr(filename),
   _desiredStrand(ANY_STRAND),
-  _maxDistance(0)
+  _maxDistance(0),
+  _useOriginalZeroLengthCoordinates(false)
 {
 }
 
@@ -23,6 +24,16 @@ FileRecordMergeMgr::FileRecordMergeMgr(const string & filename)
 //	deleteAllMergedItemsButKey(recList);
 //	return const_cast<Record *>(recList.getKey()); //want key to be non-const
 //}
+
+Record *FileRecordMergeMgr::getNextUnmergedRecord()
+{
+	Record *record = FileRecordMgr::getNextRecord();
+	if (record != NULL && _useOriginalZeroLengthCoordinates) {
+		// The reader expands points for intersections. Merge groups by the input coordinates.
+		record->undoZeroLength();
+	}
+	return record;
+}
 
 Record *FileRecordMergeMgr::getNextRecord(RecordKeyVector *recList)
 {
@@ -40,7 +51,7 @@ Record *FileRecordMergeMgr::getNextRecord(RecordKeyVector *recList)
 	// if we couldn't use a previously stored record for starters,
 	//then begin with a new one that matches strand criteria.
 	while (startRecord == NULL) {
-		startRecord = FileRecordMgr::getNextRecord();
+		startRecord = getNextUnmergedRecord();
 		if (startRecord == NULL) { //hit EOF!!
 			return NULL;
 		}
@@ -85,7 +96,7 @@ Record *FileRecordMergeMgr::getNextRecord(RecordKeyVector *recList)
 		bool takenFromStorage = false;
 		nextRecord = mustMatchStrand ? tryToTakeFromStorage(currStrand) : tryToTakeFromStorage();
 		if (nextRecord == NULL) {
-			nextRecord = FileRecordMgr::getNextRecord();
+			nextRecord = getNextUnmergedRecord();
 		} else {
 			takenFromStorage = true;
 		}

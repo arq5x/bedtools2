@@ -651,4 +651,43 @@ $BT merge -i chained.bed.gz > obs
 check exp obs
 rm obs exp
 
+###########################################################
+# Zero-length inputs contribute their original coordinates to merged output.
+###########################################################
+echo -e "    merge.t51...\c"
+printf 'chr1\t10\t20\nchr2\t210\t210\n' > exp
+printf 'chr1\t10\t20\nchr1\t20\t20\nchr2\t210\t210\nchr2\t210\t210\n' | $BT merge -i stdin > obs
+check exp obs
+rm obs exp
+
+###########################################################
+# Point records do not span a gap or extend past an interval endpoint.
+###########################################################
+echo -e "    merge.t52...\c"
+printf 'chr1\t0\t0\nchr1\t1\t2\nchr2\t10\t20\nchr2\t21\t21\nchr3\t10\t10\nchr3\t12\t12\nchr4\t10\t20\nchr4\t21\t30\n' > exp
+printf 'chr1\t0\t0\nchr1\t0\t0\nchr1\t1\t2\nchr2\t10\t20\nchr2\t21\t21\nchr3\t10\t10\nchr3\t12\t12\nchr4\t10\t20\nchr4\t20\t20\nchr4\t21\t30\n' | $BT merge -i stdin > obs
+check exp obs
+rm obs exp
+
+###########################################################
+# Distance thresholds and strand-specific summaries use the same boundaries.
+###########################################################
+echo -e "    merge.t53...\c"
+printf 'chr1\t10\t21\n' > exp
+printf 'chr1\t10\t20\nchr1\t21\t21\n' | $BT merge -d 1 -i stdin > obs
+check exp obs
+rm obs exp
+
+echo -e "    merge.t54...\c"
+printf 'chr1\t10\t20\nchr1\t20\t20\n' > exp
+printf 'chr1\t10\t20\nchr1\t20\t20\n' | $BT merge -d -1 -i stdin > obs
+check exp obs
+rm obs exp
+
+echo -e "    merge.t55...\c"
+printf 'chr1\t10\t20\tx,z\nchr1\t20\t20\ty\nchr1\t21\t25\tw\n' > exp
+printf 'chr1\t10\t20\tx\t0\t+\nchr1\t20\t20\ty\t0\t-\nchr1\t20\t20\tz\t0\t+\nchr1\t21\t25\tw\t0\t+\n' | $BT merge -s -c 4 -o collapse -i stdin > obs
+check exp obs
+rm obs exp
+
 [[ $FAILURES -eq 0 ]] || exit 1;

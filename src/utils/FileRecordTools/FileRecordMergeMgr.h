@@ -41,13 +41,16 @@ public:
 
 	void setStrandType(WANTED_STRAND_TYPE strand) { _desiredStrand = strand; }
 	void setMaxDistance(int maxDistance) { _maxDistance = maxDistance; }
+	void setUseOriginalZeroLengthCoordinates(bool value) { _useOriginalZeroLengthCoordinates = value; }
 
 private:
 
 	WANTED_STRAND_TYPE _desiredStrand;
 	int _maxDistance;
+	bool _useOriginalZeroLengthCoordinates;
 	StrandQueue _storedRecords;
 
+	Record *getNextUnmergedRecord();
 	void deleteAllMergedItemsButKey(RecordKeyVector &recList);
 	void addToStorage(Record *record);
 	Record *tryToTakeFromStorage();

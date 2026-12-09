@@ -19,6 +19,7 @@ MergeFile::~MergeFile() {
 bool MergeFile::init()
 {
 	_frm = static_cast<FileRecordMergeMgr *>(upCast(_context)->getFile(0));
+	_frm->setUseOriginalZeroLengthCoordinates(true);
 	return true;
 }
 
