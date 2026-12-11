@@ -228,7 +228,10 @@ void FileRecordMgr::allocateFileReader(bool inheader)
 	case FileRecordTypeChecker::EMPTY_FILE_TYPE:
 	case FileRecordTypeChecker::SINGLE_LINE_DELIM_TEXT_FILE_TYPE:
 	case FileRecordTypeChecker::VCF_FILE_TYPE:
-		_fileReader = new SingleLineDelimTextFileReader(_bufStreamMgr->getTypeChecker().getNumFields(), _bufStreamMgr->getTypeChecker().getDelimChar());
+		_fileReader = new SingleLineDelimTextFileReader(_bufStreamMgr->getTypeChecker().getNumFields(),
+		                                              _bufStreamMgr->getTypeChecker().getDelimChar(),
+		                                              _recordType == FileRecordTypeChecker::GFF_RECORD_TYPE ||
+		                                              _recordType == FileRecordTypeChecker::GFF_PLUS_RECORD_TYPE);
 		static_cast<SingleLineDelimTextFileReader *>(_fileReader)->setInHeader(inheader);
 		break;
 

@@ -1169,6 +1169,23 @@ echo -e "chr1	46626685	46645317	1527	4.01	.	46626685	46645317	128,0,128	102	1,10
 check exp obs
 rm exp obs
 
+echo -e "    intersect.t84 (GFF3 with FASTA trailer)...\c"
+printf '##gff-version 3\nchr1\ttest\tgene\t1\t4\t.\t+\t.\tID=x\nchr1\ttest\tgene\t10\t12\t.\t-\t.\tID=y\n' > a.gff
+printf '##FASTA\n>chr1\nACGTACGTACGT\n' >> a.gff
+printf 'chr1\t9\t12\n' > b
+echo -e 'chr1\ttest\tgene\t1\t4\t.\t+\t.\tID=x' > exp
+$BT intersect -v -a a.gff -b b > obs
+check exp obs
+rm exp obs a.gff b
+
+echo -e "    intersect.t85 (GFF3 with only a FASTA trailer)...\c"
+printf '##gff-version 3\n##FASTA\n>chr1\nACGT\n' > empty.gff
+printf 'chr1\t0\t4\n' > a
+: > exp
+$BT intersect -u -a a -b empty.gff > obs
+check exp obs
+rm exp obs a empty.gff
+
 STARTWD=$(pwd);
 for ADDITIONAL_TEST in \
     new_test-intersect.sh \
