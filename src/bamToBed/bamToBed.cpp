@@ -296,7 +296,9 @@ void ConvertBamToBed(const string &bamFile, bool useEditDistance, const string &
     // rip through the BAM file and convert each mapped entry to BED
     BamAlignment bam;
     while (reader.GetNextAlignment(bam)) {
-        if (bam.IsMapped() == true) {
+        // A record can have no reference (RefID == -1) even when the unmapped flag is unset.
+        // Skip such unplaced records instead of indexing refs with -1.
+        if (bam.IsMapped() && bam.RefID >= 0 && bam.RefID < (int)refs.size()) {
             if (writeBed12 == false)                 // BED
                 PrintBed(bam, refs, useEditDistance, bamTag, obeySplits, splitOnDeletions,
                          useCigar, useNovoalign, useBWA);
@@ -601,7 +603,7 @@ void PrintBedPE(const BamAlignment &bam1, const BamAlignment &bam2,
     uint16_t minMapQuality = 0;
 
     // extract relevant info for end 1
-    if (bam1.IsMapped()) {
+    if (bam1.IsMapped() && bam1.RefID >= 0 && bam1.RefID < (int)refs.size()) {
         chrom1 = refs.at(bam1.RefID).RefName;
         start1 = bam1.Position;
         end1   = bam1.GetEndPosition(false);
@@ -619,7 +621,7 @@ void PrintBedPE(const BamAlignment &bam1, const BamAlignment &bam2,
     }
 
     // extract relevant info for end 2
-    if (bam2.IsMapped()) {
+    if (bam2.IsMapped() && bam2.RefID >= 0 && bam2.RefID < (int)refs.size()) {
         chrom2 = refs.at(bam2.RefID).RefName;
         start2 = bam2.Position;
         end2   = bam2.GetEndPosition(false);
