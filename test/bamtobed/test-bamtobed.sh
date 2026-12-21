@@ -203,6 +203,16 @@ check exp obs
 rm exp obs
 
 
+##################################################################
+# Test BAM record marked mapped but without a reference (RefID=-1)
+##################################################################
+echo -e "    bamtobed.t14...\c"
+echo 'H4sIBAAAAAAA/wYAQkMCAHcAc3L0ZdRlYGBw8HDhDPOzMtQz4wz2t0rOzy9KycxLLEnlcggO5Az2s0rOKDLk9AEqMDAw4GIEamAFYpAgwwtmBgaQCf+hgJ3BQwjIZWBBEgPxk4rys1PzGIQ8NIAAAHKAOYV3AAAAH4sIBAAAAAAA/wYAQkMCABsAAwAAAAAAAAAAAA==' | base64 -d > mapped_no_ref.bam
+: > exp
+$BT bamtobed -i mapped_no_ref.bam > obs
+check exp obs
+rm obs exp
+
 rm *.bam
 
 
