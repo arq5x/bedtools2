@@ -249,9 +249,10 @@ void BedShuffle::ShuffleWithInclusions() {
     while (_bed->GetNextBed(bedEntry)) {
         if (_bed->_status == BED_VALID) {
             _tries = 0;
+            CHRPOS length = bedEntry.end - bedEntry.start;
             // choose a new locus
             do {
-                ChooseLocusFromInclusionFile(bedEntry);
+                ChooseLocusFromInclusionFile(bedEntry, length);
                 chromSize = _genome->getChromSize(bedEntry.chrom);
                 _tries++;
             } while ((bedEntry.end > chromSize)
@@ -274,6 +275,7 @@ void BedShuffle::ShuffleWithInclusions() {
 void BedShuffle::ShuffleWithInclusionsAndExclusions() {
 
     BED bedEntry;     // used to store the current BED line from the BED file.
+    CHRPOS chromSize;
 
     _bed->Open();
     while (_bed->GetNextBed(bedEntry)) {
@@ -281,13 +283,16 @@ void BedShuffle::ShuffleWithInclusionsAndExclusions() {
             
             // keep looking as long as the chosen
             // locus happens to overlap with regions
-            // that the user wishes to exclude.
+            // that the user wishes to exclude, or
+            // exceeds the end of the chromosome.
             _tries = 0;
+            CHRPOS length = bedEntry.end - bedEntry.start;
             bool haveOverlap = false;
             do 
             {
                 // choose a new locus
-                ChooseLocusFromInclusionFile(bedEntry);
+                ChooseLocusFromInclusionFile(bedEntry, length);
+                chromSize = _genome->getChromSize(bedEntry.chrom);
                 haveOverlap = _exclude->anyHits(bedEntry.chrom, 
                                                 bedEntry.start, 
                                                 bedEntry.end,
@@ -295,7 +300,8 @@ void BedShuffle::ShuffleWithInclusionsAndExclusions() {
                                                 false, false, 
                                                 _overlapFraction, false);
                 _tries++;
-            } while ((haveOverlap == true) && (_tries <= _maxTries));
+            } while (((haveOverlap == true) || (bedEntry.end > chromSize))
+                    && (_tries <= _maxTries));
             
 
             if (_tries > _maxTries) {
@@ -444,10 +450,10 @@ void BedShuffle::ChoosePairedLocus(BEDPE &b) {
 }
 
 
-void BedShuffle::ChooseLocusFromInclusionFile(BED &bedEntry) 
+// length is the original length of the record: bedEntry may hold a truncated earlier try.
+void BedShuffle::ChooseLocusFromInclusionFile(BED &bedEntry, CHRPOS length) 
 {
     // choose an -incl interval randomly, yet weighted by the size of the incl interval.
-    size_t length = (bedEntry.end - bedEntry.start);
     double runif = rand_proportion();
     BED *includeInterval = _include->sizeWeightedSearch(runif);
     
@@ -456,6 +462,11 @@ void BedShuffle::ChooseLocusFromInclusionFile(BED &bedEntry)
     bedEntry.chrom = includeInterval->chrom;
     bedEntry.start = randomStart;
     bedEntry.end   = randomStart + length;
+    // -allowBeyondChromEnd truncates at the end of the chromosome.
+    if (_preventExceedingChromEnd == false)
+    {
+        bedEntry.end = min(bedEntry.end, (CHRPOS)_genome->getChromSize(bedEntry.chrom));
+    }
     if (includeInterval->strand.size() > 0 and bedEntry.strand.size() > 0)
     {
         bedEntry.strand = includeInterval->strand;

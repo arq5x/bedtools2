@@ -138,4 +138,26 @@ echo "Error, line 1: tried 1000 potential loci for entry, but could not avoid ex
 $BT shuffle -i <(echo -e "chr1\t0\t110") -g <(echo -e "chr1\t100") &> obs
 check obs exp
 rm obs exp
+
+###############################################################
+# test that -incl respects the chrom end with -excl and -noOverlapping
+###############################################################
+SHUF="$BT shuffle -seed 42 -maxTries 10 -i a.t7.bed -g g.t7.txt -incl incl.t7.bed"
+echo -e "chr1\t10\t20" > a.t7.bed
+echo -e "chr1\t100" > g.t7.txt
+echo -e "chr1\t99\t100" > incl.t7.bed
+echo -e "chr1\t0\t1" > excl.t7.bed
+echo "Error, line 1: tried 10 potential loci for entry, but could not avoid excluded regions.  Ignoring entry and moving on." > exp
+echo -e "    shuffle.t7...\c"
+$SHUF -excl excl.t7.bed &> obs
+check obs exp
+echo -e "    shuffle.t7b...\c"
+$SHUF -noOverlapping &> obs
+check obs exp
+echo -e "    shuffle.t7c...\c"
+echo -e "chr1\t99\t100" > exp
+$SHUF -excl excl.t7.bed -allowBeyondChromEnd &> obs
+check obs exp
+rm obs exp a.t7.bed g.t7.txt incl.t7.bed excl.t7.bed
+
 [[ $FAILURES -eq 0 ]] || exit 1;

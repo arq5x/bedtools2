@@ -88,7 +88,7 @@ private:
     void ShuffleWithInclusionsAndExclusions();
 
     void ChooseLocus(BED &);
-    void ChooseLocusFromInclusionFile(BED &);
+    void ChooseLocusFromInclusionFile(BED &, CHRPOS);
     
     void ChoosePairedLocus(BEDPE &b);
 };
