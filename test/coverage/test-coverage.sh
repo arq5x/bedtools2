@@ -731,6 +731,26 @@ $BT coverage -a chr_0-100.bed -b chr_0-100.bed > obs
 check exp obs
 rm exp obs
 
+################################################################
+# Test that -split honors -f. The blocks cover 20% of A.
+################################################################
+echo -e "chr1\t0\t100" > split_a.bed
+echo -e "chr1\t0\t100\tfeature\t0\t+\t0\t100\t0\t2\t10,10\t0,90" > split_b.bed
+echo -e "    coverage.t21...\c"
+echo \
+"chr1	0	100	0	0	100	0.0000000" > exp
+$BT coverage -a split_a.bed -b split_b.bed -split -f 0.5 > obs
+check exp obs
+echo -e "    coverage.t21b...\c"
+$BT coverage -a split_a.bed -b split_b.bed -split -f 0.5 -sorted > obs
+check exp obs
+echo -e "    coverage.t21c...\c"
+echo \
+"chr1	0	100	2	20	100	0.2000000" > exp
+$BT coverage -a split_a.bed -b split_b.bed -split -f 0.2 > obs
+check exp obs
+rm exp obs split_a.bed split_b.bed
+
 rm one_block.bam two_blocks.bam three_blocks.bam sam-w-del.bam
 
 [[ $FAILURES -eq 0 ]] || exit 1;

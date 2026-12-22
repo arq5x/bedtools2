@@ -287,6 +287,10 @@ int BlockMgr::findBlockedOverlaps(RecordKeyVector &keyList, RecordKeyVector &hit
 	{
 		resultList.clearAll();
 		_overlapBases.clear();
+		// coverage reports from the overlap list, so it must be emptied too.
+		if (overlapList != NULL) {
+			deleteBlocks(*overlapList);
+		}
 	}
 	// was there sufficient overlap with respect ot -b? if not, delete.
 	if ((float)totalUniqueOverlap / (float)hitBlockSumLength < _overlapFractionB) 
