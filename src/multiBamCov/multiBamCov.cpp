@@ -49,57 +49,34 @@ MultiCovBam::~MultiCovBam(void)
 
 
 
-bool MultiCovBam::FindBlockedOverlaps(const BED &a, const vector<BED> &a_blocks, 
-                                      const BED &hit) {
+bool MultiCovBam::FindBlockedOverlaps(const BED &bed, const vector<BED> &bamBlocks) {
+    // Both the BED query and the alignment can consist of multiple blocks.
+    bedVector bedBlocks;
+    GetBedBlocks(bed, bedBlocks);
+    int bedFootprint = GetTotalBlockLength(bedBlocks);
+    int bamFootprint = GetTotalBlockLength(bamBlocks);
 
-    int a_footprint = GetTotalBlockLength(a_blocks);
-    
-    // 1. Break the raw hit into it's blocks
-    //    and see of one of the hit blocks (inner loop)
-    //    overlaps one of a's blocks (inner, inner loop)
-    // 2. If so, mark the hit as valid and add it to the valid_set.
-    //    Otherwise, the hit only overlapped the span of a and not
-    //    the individual blocks.  Thus, it doesn't count.
-
-    // break the hit into blocks
-    bedVector hitBlocks;
-    GetBedBlocks(hit, hitBlocks);
-    int b_footprint = GetTotalBlockLength(hitBlocks);
-    // test to see if there is a valid hit with one of the blocks
-    bool valid_hit    = false;
-    int tot_overlap = 0;
-    bedVector::const_iterator hbItr = hitBlocks.begin();
-    bedVector::const_iterator hbEnd = hitBlocks.end();
-    for (; hbItr != hbEnd; ++hbItr) {
-        // look for overlaps between this hit/block and each block in a
-        bedVector::const_iterator a_blockItr = a_blocks.begin();
-        bedVector::const_iterator a_blockEnd = a_blocks.end();
-        for (; a_blockItr != a_blockEnd; ++a_blockItr) {
-            int hs = max(a_blockItr->start, hbItr->start);
-            int he = min(a_blockItr->end, hbItr->end);
-            int overlap = he - hs;
-            if (overlap > 0) {
-                valid_hit = true;
-                tot_overlap += overlap;
-            }
+    int totalOverlap = 0;
+    for (bedVector::const_iterator bedItr = bedBlocks.begin();
+         bedItr != bedBlocks.end(); ++bedItr) {
+        for (bedVector::const_iterator bamItr = bamBlocks.begin();
+             bamItr != bamBlocks.end(); ++bamItr) {
+            int start = max(bedItr->start, bamItr->start);
+            int end = min(bedItr->end, bamItr->end);
+            if (end > start)
+                totalOverlap += end - start;
         }
     }
-    if (valid_hit)
-    {
-        // require sufficient overlap fraction (reciprocal or otherwise)
-        // w.r.t to the "footprint" (i.e., the total length of each block)
-        if ( ((float) tot_overlap / (float) a_footprint) > _overlapFraction) {
-            if (_reciprocal && 
-                ((float) tot_overlap / (float) b_footprint) > _overlapFraction) 
-            {
-                return true;
-            }
-            else if (!_reciprocal) {
-                return true;
-            }
-        }
-    }
-    return false;
+
+    // As in the unsplit path, -f is relative to the BED query (A).
+    // With -r, the BAM alignment (B) must also meet the same minimum.
+    if (totalOverlap <= 0 || bedFootprint <= 0 || bamFootprint <= 0)
+        return false;
+
+    float bedOverlap = (float) totalOverlap / (float) bedFootprint;
+    float bamOverlap = (float) totalOverlap / (float) bamFootprint;
+    return bedOverlap >= _overlapFraction &&
+           (!_reciprocal || bamOverlap >= _overlapFraction);
 }
 
 
@@ -188,13 +165,11 @@ void MultiCovBam::CollectCoverage()
                             }
                             else {
                                 // break alignment into discrete blocks,
-                                bedVector bed_blocks, hits;
-                                GetBamBlocks(al, bed.chrom, 
-                                             bed_blocks, false, true);
-                                // find the overlaps b/w the block in A & B
-                                bool overlapsFound = FindBlockedOverlaps(bed, 
-                                                                 bed_blocks, 
-                                                                 bed);
+                                bedVector bamBlocks;
+                                GetBamBlocks(al, bed.chrom,
+                                             bamBlocks, false, true);
+                                // find the overlaps between BED and BAM blocks
+                                bool overlapsFound = FindBlockedOverlaps(bed, bamBlocks);
                                 if (overlapsFound == true)
                                     counts[bamFileMap[al.Filename]]++;
                             }

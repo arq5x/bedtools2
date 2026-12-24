@@ -65,8 +65,7 @@ private:
 
 
     map<string, int> bamFileMap;
-    bool FindBlockedOverlaps(const BED &a, const vector<BED> &a_blocks, 
-        const BED &hit);
+    bool FindBlockedOverlaps(const BED &bed, const vector<BED> &bamBlocks);
     void LoadBamFileMap(void);
     void ReportCounts(const vector<int> &counts);
 };
