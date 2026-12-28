@@ -15,6 +15,7 @@ class FileRecordMergeMgr : public FileRecordMgr {
 
 public:
 	FileRecordMergeMgr(const string & filename);
+	virtual ~FileRecordMergeMgr();
 
 	//////////////////////////////////////////////////////////////////////////////////
 	//
@@ -29,6 +30,8 @@ public:
 
 	Record *getNextRecord(RecordKeyVector *keyList = NULL);
 	void deleteMergedRecord(RecordKeyVector &recList); // MUST use this method for cleanup!
+	virtual void deleteRecord(const Record *record);
+	virtual void deleteRecord(RecordKeyVector *keyList);
 
 	bool eof();
 
@@ -41,12 +44,25 @@ public:
 
 	void setStrandType(WANTED_STRAND_TYPE strand) { _desiredStrand = strand; }
 	void setMaxDistance(int maxDistance) { _maxDistance = maxDistance; }
+	void setObeySplits(bool val) { _obeySplits = val; }
 
 private:
 
 	WANTED_STRAND_TYPE _desiredStrand;
 	int _maxDistance;
+	bool _obeySplits;
 	StrandQueue _storedRecords;
+
+	BlockMgr *_splitBlockMgr;
+	RecordMgr *_splitRecordMgr;
+	Record *_nextUnsplitRec;
+	bool _splitRawEof;
+	priority_queue<Record *, vector<Record *>, RecordPtrSortDescFunctor> _splitBlockQueue;
+
+	bool useSplitBlocks() const;
+	Record *getNextRawRecord();
+	void enqueueSplitBlocks(Record *rawRec);
+	Record *allocateOutputRecord();
 
 	void deleteAllMergedItemsButKey(RecordKeyVector &recList);
 	void addToStorage(Record *record);

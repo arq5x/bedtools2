@@ -165,4 +165,51 @@ $BT jaccard -a long.bed -b short.bed > obs
 check obs exp
 rm obs  exp
 
+###########################################################
+#  Test overlapping BED12 records with -split
+###########################################################
+echo -e "    jaccard.t17...\c"
+printf "chr1\t0\t100\ttx1\t0\t+\t0\t100\t0\t2\t10,10,\t0,90,\nchr1\t0\t100\ttx2\t0\t+\t0\t100\t0\t3\t10,20,10,\t0,40,90,\n" > split_a.bed
+printf "chr1\t40\t60\tb1\t0\t+\n" > split_b.bed
+echo \
+"intersection	union	jaccard	n_intersections
+20	40	0.5	1" > exp
+$BT jaccard -split -a split_a.bed -b split_b.bed > obs
+check obs exp
+rm obs exp split_a.bed split_b.bed
+
+###########################################################
+#  Test nested BED12 records whose spans overlap with -split
+###########################################################
+echo -e "    jaccard.t18...\c"
+printf "chr1\t0\t100\ttx1\t0\t+\t0\t100\t0\t2\t10,10,\t0,90,\nchr1\t20\t80\ttx2\t0\t+\t20\t80\t0\t2\t10,10,\t0,50,\n" > split_nested_a.bed
+printf "chr1\t25\t75\tb1\t0\t+\n" > split_nested_b.bed
+echo \
+"intersection	union	jaccard	n_intersections
+10	80	0.125	2" > exp
+$BT jaccard -split -a split_nested_a.bed -b split_nested_b.bed > obs
+check obs exp
+rm obs exp split_nested_a.bed split_nested_b.bed
+
+###########################################################
+#  Test overlapping BED12 records with -split and strand flags
+###########################################################
+echo -e "    jaccard.t19...\c"
+printf "chr1\t0\t100\ttx1\t0\t+\t0\t100\t0\t2\t10,10,\t0,90,\nchr1\t0\t100\ttx2\t0\t+\t0\t100\t0\t3\t10,20,10,\t0,40,90,\nchr1\t0\t100\ttx3\t0\t-\t0\t100\t0\t2\t10,20,\t0,30,\n" > split_strand_a.bed
+printf "chr1\t35\t45\tb2\t0\t-\nchr1\t40\t60\tb1\t0\t+\n" > split_strand_b.bed
+echo \
+"intersection	union	jaccard	n_intersections
+30	70	0.428571	2" > exp
+$BT jaccard -split -s -a split_strand_a.bed -b split_strand_b.bed > obs
+check obs exp
+rm obs exp
+
+echo -e "    jaccard.t20...\c"
+echo \
+"intersection	union	jaccard	n_intersections
+20	40	0.5	1" > exp
+$BT jaccard -split -S + -a split_strand_a.bed -b split_strand_b.bed > obs
+check obs exp
+rm obs exp split_strand_a.bed split_strand_b.bed
+
 [[ $FAILURES -eq 0 ]] || exit 1;
