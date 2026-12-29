@@ -638,6 +638,7 @@ FileRecordMgr *ContextBase::getNewFRM(const string &filename, int fileIdx) {
 		FileRecordMergeMgr *frm = new FileRecordMergeMgr(filename);
 		frm->setStrandType(_desiredStrand);
 		frm->setMaxDistance(_maxDistance);
+		frm->setObeySplits(getObeySplits());
 		frm->setFileIdx(fileIdx);
 		return frm;
 	} else {

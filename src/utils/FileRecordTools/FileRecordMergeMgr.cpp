@@ -11,8 +11,128 @@
 FileRecordMergeMgr::FileRecordMergeMgr(const string & filename)
 : FileRecordMgr(filename),
   _desiredStrand(ANY_STRAND),
-  _maxDistance(0)
+  _maxDistance(0),
+  _obeySplits(false),
+  _splitBlockMgr(NULL),
+  _splitRecordMgr(NULL),
+  _nextUnsplitRec(NULL),
+  _splitRawEof(false)
 {
+}
+
+FileRecordMergeMgr::~FileRecordMergeMgr()
+{
+	while (!_splitBlockQueue.empty()) {
+		deleteRecord(_splitBlockQueue.top());
+		_splitBlockQueue.pop();
+	}
+	if (_nextUnsplitRec != NULL) {
+		FileRecordMgr::deleteRecord(_nextUnsplitRec);
+		_nextUnsplitRec = NULL;
+	}
+	delete _splitBlockMgr;
+	_splitBlockMgr = NULL;
+	delete _splitRecordMgr;
+	_splitRecordMgr = NULL;
+}
+
+bool FileRecordMergeMgr::useSplitBlocks() const
+{
+	return _obeySplits &&
+		(_recordType == FileRecordTypeChecker::BED12_RECORD_TYPE ||
+		 _recordType == FileRecordTypeChecker::BAM_RECORD_TYPE);
+}
+
+Record *FileRecordMergeMgr::allocateOutputRecord()
+{
+	if (useSplitBlocks()) {
+		if (_splitRecordMgr == NULL) {
+			_splitRecordMgr = new RecordMgr(FileRecordTypeChecker::BED6_RECORD_TYPE, _freeListBlockSize);
+		}
+		return _splitRecordMgr->allocateRecord();
+	}
+	return _recordMgr->allocateRecord();
+}
+
+void FileRecordMergeMgr::enqueueSplitBlocks(Record *rawRec)
+{
+	if (rawRec == NULL) {
+		return;
+	}
+	if (rawRec->isUnmapped()) {
+		FileRecordMgr::deleteRecord(rawRec);
+		return;
+	}
+	if (_splitBlockMgr == NULL) {
+		_splitBlockMgr = new BlockMgr();
+	}
+	if (_splitRecordMgr == NULL) {
+		_splitRecordMgr = new RecordMgr(FileRecordTypeChecker::BED6_RECORD_TYPE, _freeListBlockSize);
+	}
+
+	RecordKeyVector blocks(rawRec);
+	bool mustDelete = false;
+	_splitBlockMgr->getBlocks(blocks, mustDelete);
+
+	for (RecordKeyVector::iterator_type iter = blocks.begin(); iter != blocks.end(); iter = blocks.next()) {
+		const Record *block = *iter;
+		Record *copy = _splitRecordMgr->allocateRecord();
+		copy->setFileIdx(rawRec->getFileIdx());
+		copy->setChrName(rawRec->getChrName());
+		copy->setChromId(rawRec->getChromId());
+		copy->setStartPos(block->getStartPos());
+		copy->setEndPos(block->getEndPos());
+		copy->setStrand(rawRec->getStrand());
+		copy->setFileRecordManager(this);
+		_splitBlockQueue.push(copy);
+	}
+
+	if (mustDelete) {
+		_splitBlockMgr->deleteBlocks(blocks);
+	}
+	FileRecordMgr::deleteRecord(rawRec);
+}
+
+Record *FileRecordMergeMgr::getNextRawRecord()
+{
+	if (!useSplitBlocks()) {
+		return FileRecordMgr::getNextRecord();
+	}
+
+	while (true) {
+		while (_nextUnsplitRec == NULL && !_splitRawEof) {
+			_nextUnsplitRec = FileRecordMgr::getNextRecord();
+			if (_nextUnsplitRec == NULL) {
+				_splitRawEof = true;
+			} else if (_nextUnsplitRec->isUnmapped()) {
+				FileRecordMgr::deleteRecord(_nextUnsplitRec);
+				_nextUnsplitRec = NULL;
+			}
+		}
+
+		if (_splitBlockQueue.empty()) {
+			if (_nextUnsplitRec == NULL) {
+				return NULL;
+			}
+			Record *rawRec = _nextUnsplitRec;
+			_nextUnsplitRec = NULL;
+			enqueueSplitBlocks(rawRec);
+			continue;
+		}
+
+		if (_nextUnsplitRec != NULL &&
+			_nextUnsplitRec->getChrName() == _splitBlockQueue.top()->getChrName() &&
+			_nextUnsplitRec->getStartPos() <= _splitBlockQueue.top()->getStartPos()) {
+			Record *rawRec = _nextUnsplitRec;
+			_nextUnsplitRec = NULL;
+			enqueueSplitBlocks(rawRec);
+			continue;
+		}
+
+		Record *topRec = _splitBlockQueue.top();
+		_splitBlockQueue.pop();
+		return topRec;
+	}
 }
 
 //Record *FileRecordMergeMgr::allocateAndGetNextMergedRecord(WANT_STRAND_TYPE desiredStrand, int maxDistance) {
@@ -40,7 +160,7 @@ Record *FileRecordMergeMgr::getNextRecord(RecordKeyVector *recList)
 	// if we couldn't use a previously stored record for starters,
 	//then begin with a new one that matches strand criteria.
 	while (startRecord == NULL) {
-		startRecord = FileRecordMgr::getNextRecord();
+		startRecord = getNextRawRecord();
 		if (startRecord == NULL) { //hit EOF!!
 			return NULL;
 		}
@@ -85,7 +205,7 @@ Record *FileRecordMergeMgr::getNextRecord(RecordKeyVector *recList)
 		bool takenFromStorage = false;
 		nextRecord = mustMatchStrand ? tryToTakeFromStorage(currStrand) : tryToTakeFromStorage();
 		if (nextRecord == NULL) {
-			nextRecord = FileRecordMgr::getNextRecord();
+			nextRecord = getNextRawRecord();
 		} else {
 			takenFromStorage = true;
 		}
@@ -145,13 +265,20 @@ Record *FileRecordMergeMgr::getNextRecord(RecordKeyVector *recList)
 		if (nextEnd > currEnd) {
 			currEnd = nextEnd;
 		}
+		if (recList == NULL) {
+			deleteRecord(nextRecord);
+		}
 		nextRecord = NULL;
 	}
 	if (madeComposite) {
-		Record *newKey = _recordMgr->allocateRecord();
+		Record *newKey = allocateOutputRecord();
 		(*newKey) = (*startRecord);
 		newKey->setEndPos(currEnd);
-		if (recList != NULL) recList->setKey(newKey);
+		if (recList != NULL) {
+			recList->setKey(newKey);
+		} else {
+			deleteRecord(startRecord);
+		}
 		_totalMergedRecordLength += currEnd - newKey->getStartPos();
 		return newKey;
 	} else {
@@ -198,8 +325,27 @@ void FileRecordMergeMgr::deleteMergedRecord(RecordKeyVector &recList)
 	recList.setKey(NULL);
 }
 
+void FileRecordMergeMgr::deleteRecord(const Record *record)
+{
+	if (record == NULL) {
+		return;
+	}
+	if (useSplitBlocks() && _splitRecordMgr != NULL) {
+		_splitRecordMgr->deleteRecord(record);
+	} else {
+		FileRecordMgr::deleteRecord(record);
+	}
+}
+
+void FileRecordMergeMgr::deleteRecord(RecordKeyVector *keyList)
+{
+	if (keyList != NULL) {
+		deleteRecord(keyList->getKey());
+	}
+}
+
 bool FileRecordMergeMgr::eof(){
-	return (_fileReader->eof() && _storedRecords.empty());
+	return (_fileReader->eof() && _storedRecords.empty() && _splitBlockQueue.empty() && _nextUnsplitRec == NULL);
 }
 
 

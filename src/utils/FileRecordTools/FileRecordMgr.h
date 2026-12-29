@@ -44,7 +44,7 @@ public:
 	//NOTE!! User MUST pass back the returned pointer to deleteRecord method for cleanup!
 	//Also Note! User must check for NULL returned, meaning we failed to get the next record.
 	virtual Record *getNextRecord(RecordKeyVector *keyList = NULL);
-	void deleteRecord(const Record *);
+	virtual void deleteRecord(const Record *);
 	virtual void deleteRecord(RecordKeyVector *keyList);
 
 
